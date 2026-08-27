@@ -16,6 +16,10 @@
 #include <fstream>
 #include <string>
 
+#ifdef _WIN32
+#include <windows.h>   // SetConsoleOutputCP：Windows 控制台编码适配
+#endif
+
 // --verify 自检：校验产物完整性与数据一致性（canonical 测试入口）
 static int verifyOutputs(int total)
 {
@@ -59,6 +63,11 @@ static int verifyOutputs(int total)
 
 int main(int argc, char* argv[])
 {
+#ifdef _WIN32
+    // 程序输出 UTF-8，Windows 控制台默认 GBK(936) 会乱码；切换为 UTF-8
+    SetConsoleOutputCP(CP_UTF8);
+#endif
+
     bool verifyMode = false;
     std::string dataPath = "data/task5_tickets.json";
     if (argc > 1 && std::string(argv[1]) == "--verify") {

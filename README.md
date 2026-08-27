@@ -130,6 +130,9 @@ cmake -B build && cmake --build build     # 1. 构建（零警告 -Wall -Wextra�
 python scripts/plot.py                    # 3. 图表 → output/dashboard.png
 ```
 
+> Windows 说明：程序启动时自动把控制台切到 UTF-8（`SetConsoleOutputCP`），
+> PowerShell / cmd 直接运行即可正常显示中文；若个别终端仍乱码，先执行 `chcp 65001`。
+
 产物：
 - `output/report.md` —— 结构化分析报告（含异常 Top case）
 - `output/daily.csv` / `category.csv` / `resolve.csv` / `satisfaction.csv`
