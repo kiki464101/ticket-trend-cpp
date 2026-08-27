@@ -1,0 +1,15 @@
+# 构建产物
+build/
+*.exe
+
+# 运行产物
+output/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# IDE
+.vscode/
+.idea/
