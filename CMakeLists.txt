@@ -27,5 +27,8 @@ target_include_directories(analyze PRIVATE include)
 
 target_compile_options(analyze PRIVATE -Wall -Wextra)
 
-# 静态链接运行时：零依赖可执行文件（避免 PATH 中其他 MinGW 的 libstdc++ DLL 冲突）
-target_link_options(analyze PRIVATE -static)
+# 静态链接运行时（仅 GNU/Clang）：零依赖可执行文件，避免 PATH 中其他 MinGW 的 libstdc++ DLL 冲突
+# MSVC 不需要也不支持 -static，由编译器 ID 自动适配
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_link_options(analyze PRIVATE -static)
+endif()

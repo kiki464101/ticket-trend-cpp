@@ -11,9 +11,14 @@ namespace {
 std::string nowStr()
 {
     const std::time_t t = std::time(nullptr);
-    const std::tm* tmPtr = std::localtime(&t);
+    std::tm tm{};
+#ifdef _MSC_VER
+    localtime_s(&tm, &t);   // MSVC 安全版本
+#else
+    tm = *std::localtime(&t);
+#endif
     char buf[32]{};
-    std::strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M", tmPtr);
+    std::strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M", &tm);
     return buf;
 }
 

@@ -27,8 +27,12 @@ static bool parseCreatedAt(const std::string& s,
 std::string dateKey(const std::chrono::system_clock::time_point& tp)
 {
     const std::time_t t = std::chrono::system_clock::to_time_t(tp);
-    const std::tm* tmPtr = std::localtime(&t);
-    std::tm tm = *tmPtr;
+    std::tm tm{};
+#ifdef _MSC_VER
+    localtime_s(&tm, &t);   // MSVC 安全版本
+#else
+    tm = *std::localtime(&t);
+#endif
     char buf[16]{};
     std::strftime(buf, sizeof(buf), "%Y-%m-%d", &tm);
     return std::string(buf);
