@@ -187,7 +187,8 @@ python scripts/plot.py                    # 3. 图表 → output/dashboard.png
 | 交付物 | 位置 |
 |---|---|
 | 源码 + README | 本仓库 |
-| 分析报告 | `output/report.md`（构建后生成） |
+| 分析报告（含人工归因定稿） | [`docs/report.md`](docs/report.md) |
+| 分析报告（程序生成版） | `output/report.md`（构建后生成） |
 | Dashboard 图表 | `docs/dashboard.png` / `output/dashboard.png` |
 | CSV 数据 | `output/*.csv` |
 | 终端运行输出 | 见 `./build/analyze` 运行结果（截图见交付说明） |
