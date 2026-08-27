@@ -12,11 +12,62 @@
 #include "observers/ResultBus.h"
 
 #include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <string>
+
+// --verify 自检：校验产物完整性与数据一致性（canonical 测试入口）
+static int verifyOutputs(int total)
+{
+    int fail = 0, checks = 0;
+    const auto check = [&fail, &checks](bool ok, const char* msg) {
+        ++checks;
+        std::printf("%s %s\n", ok ? "  PASS:" : "  FAIL:", msg);
+        if (!ok)
+            ++fail;
+    };
+
+    auto sumCsv = [](const char* path, int col) {
+        int sum = 0;
+        std::ifstream f(path);
+        std::string line;
+        std::getline(f, line);               // 跳过表头
+        while (std::getline(f, line)) {
+            std::size_t pos = 0;
+            for (int i = 0; i < col; ++i) {
+                pos = line.find(',', pos);
+                if (pos == std::string::npos) break;
+                ++pos;
+            }
+            if (pos != std::string::npos && pos < line.size())
+                sum += std::atoi(line.c_str() + pos);
+        }
+        return sum;
+    };
+
+    check(sumCsv("output/daily.csv", 1) == total, "daily.csv 日合计 == 总工单数");
+    check(sumCsv("output/category.csv", 2) == total, "category.csv 合计 == 总工单数");
+    {
+        std::ifstream f("output/report.md");
+        check(f.good() && f.peek() != std::ifstream::traits_type::eof(),
+              "report.md 存在且非空");
+    }
+    std::printf("\nSELF-TEST %s (%d/%d checks)\n",
+                fail == 0 ? "PASS" : "FAIL", checks - fail, checks);
+    return fail == 0 ? 0 : 1;
+}
 
 int main(int argc, char* argv[])
 {
-    const std::string dataPath = (argc > 1) ? argv[1]
-                                            : "data/task5_tickets.json";
+    bool verifyMode = false;
+    std::string dataPath = "data/task5_tickets.json";
+    if (argc > 1 && std::string(argv[1]) == "--verify") {
+        verifyMode = true;
+        if (argc > 2)
+            dataPath = argv[2];
+    } else if (argc > 1) {
+        dataPath = argv[1];
+    }
 
     // ── 组装：总线 + 观察者 ─────────────────────────────
     ResultBus bus;
@@ -50,5 +101,6 @@ int main(int argc, char* argv[])
         return 1;
     }
     engine.run();
-    return 0;
+    return verifyMode ? verifyOutputs(static_cast<int>(engine.loadResult().tickets.size()))
+                      : 0;
 }
