@@ -127,6 +127,7 @@ flowchart LR
 cmake -B build && cmake --build build     # 1. 构建（零警告 -Wall -Wextra）
 ./build/analyze data/task5_tickets.json   # 2. 运行分析 → output/
 ./build/analyze --verify                  # 2b. 自检（canonical 测试命令）
+bash scripts/verify.sh                    # 2c. 一键验证（构建+自检+产物）
 python scripts/plot.py                    # 3. 图表 → output/dashboard.png
 ```
 
