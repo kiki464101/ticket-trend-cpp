@@ -11,6 +11,16 @@ endif()
 add_executable(analyze
     src/main.cpp
     src/model/Ticket.cpp
+    src/metrics/DailyTrendMetric.cpp
+    src/metrics/CategoryShareMetric.cpp
+    src/metrics/ResolveTimeMetric.cpp
+    src/metrics/SatisfactionMetric.cpp
+    src/metrics/AnomalyMetric.cpp
+    src/metrics/ChannelPriorityMetric.cpp
+    src/observers/ConsoleReporter.cpp
+    src/observers/CsvWriter.cpp
+    src/observers/MarkdownReporter.cpp
+    src/engine/AnalysisEngine.cpp
 )
 
 target_include_directories(analyze PRIVATE include)

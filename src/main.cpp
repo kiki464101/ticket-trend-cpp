@@ -1,64 +1,54 @@
-// Stage 2 探查程序：加载数据并输出字段结构、条数、类别枚举、时间跨度、缺失情况
-#include "model/Ticket.h"
+// 客服工单趋势分析 —— main 只做依赖组装（无业务逻辑）
+#include "engine/AnalysisEngine.h"
+#include "metrics/AnomalyMetric.h"
+#include "metrics/CategoryShareMetric.h"
+#include "metrics/ChannelPriorityMetric.h"
+#include "metrics/DailyTrendMetric.h"
+#include "metrics/ResolveTimeMetric.h"
+#include "metrics/SatisfactionMetric.h"
+#include "observers/ConsoleReporter.h"
+#include "observers/CsvWriter.h"
+#include "observers/MarkdownReporter.h"
+#include "observers/ResultBus.h"
 
-#include <algorithm>
 #include <cstdio>
-#include <map>
-#include <set>
 
 int main(int argc, char* argv[])
 {
     const std::string dataPath = (argc > 1) ? argv[1]
                                             : "data/task5_tickets.json";
 
-    const LoadResult res = loadTickets(dataPath);
-    if (res.tickets.empty()) {
-        std::fprintf(stderr, "加载失败或无有效数据\n");
+    // ── 组装：总线 + 观察者 ─────────────────────────────
+    ResultBus bus;
+    ConsoleReporter console;
+    CsvWriter csv("output");
+    MarkdownReporter md("output");
+
+    bus.subscribe(&console);
+    bus.subscribe(&csv);
+    bus.subscribe(&md);
+
+    // ── 组装：引擎 + 指标（新增指标 = 新增类 + 一行注册）──
+    AnalysisEngine engine(bus);
+    DailyTrendMetric daily;
+    CategoryShareMetric category;
+    ResolveTimeMetric resolve;
+    SatisfactionMetric satisfaction;
+    AnomalyMetric anomaly;
+    ChannelPriorityMetric channel;
+
+    engine.addMetric(&daily);
+    engine.addMetric(&category);
+    engine.addMetric(&resolve);
+    engine.addMetric(&satisfaction);
+    engine.addMetric(&anomaly);
+    engine.addMetric(&channel);
+
+    // ── 运行 ────────────────────────────────────────────
+    if (!engine.loadData(dataPath)) {
+        std::fprintf(stderr, "加载数据失败，请检查路径: %s\n", dataPath.c_str());
         return 1;
     }
-
-    std::printf("===== 数据探查 =====\n");
-    std::printf("加载: %zu 条\n", res.tickets.size());
-
-    std::map<std::string, int> byCategory, byPriority, byChannel;
-    std::set<std::string> dates;
-    int resolved = 0, unresolved = 0;
-    int satSum = 0, satN = 0, resolveSum = 0, resolveN = 0;
-
-    for (const auto& t : res.tickets) {
-        byCategory[t.category]++;
-        byPriority[t.priority]++;
-        byChannel[t.channel]++;
-        dates.insert(dateKey(t.created));
-        if (t.resolved) resolved++; else unresolved++;
-        if (t.satisfaction) { satSum += *t.satisfaction; satN++; }
-        if (t.resolveHours) { resolveSum += static_cast<int>(*t.resolveHours); resolveN++; }
-    }
-
-    std::printf("时间范围: %s ~ %s (%zu 天)\n",
-                dates.empty() ? "-" : dates.begin()->c_str(),
-                dates.empty() ? "-" : dates.rbegin()->c_str(),
-                dates.size());
-    std::printf("已解决: %d / 未解决: %d\n", resolved, unresolved);
-    std::printf("\n类别分布:\n");
-    for (const auto& [k, v] : byCategory)
-        std::printf("  %s: %d\n", k.c_str(), v);
-    std::printf("\n优先级分布:\n");
-    for (const auto& [k, v] : byPriority)
-        std::printf("  %s: %d\n", k.c_str(), v);
-    std::printf("\n渠道分布:\n");
-    for (const auto& [k, v] : byChannel)
-        std::printf("  %s: %d\n", k.c_str(), v);
-    if (satN) std::printf("\n平均满意度: %.2f (n=%d)\n", 1.0 * satSum / satN, satN);
-    if (resolveN) std::printf("平均处理时长: %.1f 小时 (n=%d)\n",
-                              1.0 * resolveSum / resolveN, resolveN);
-
-    std::printf("\n数据质量:\n");
-    std::printf("  时间解析失败跳过: %d\n", res.skippedBadTime);
-    std::printf("  resolveHours 缺失: %d\n", res.missingResolve);
-    std::printf("  satisfaction 缺失: %d\n", res.missingSatisfaction);
-    std::printf("  category 缺失: %d\n", res.missingCategory);
-    std::printf("  priority 缺失: %d\n", res.missingPriority);
-    std::printf("  channel 缺失: %d\n", res.missingChannel);
+    engine.run();
     return 0;
 }
